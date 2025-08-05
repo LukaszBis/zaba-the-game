@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Skacząca Żaba</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            user-select: none;          /* 🔒 Nie da się zaznaczać tekstu */
+            -webkit-user-select: none;  /* Safari i mobilne WebKit */
+            -webkit-touch-callout: none;
+            touch-action: none;         /* 🛑 Blokuje gesty: podwójne tapnięcie, zoom, itp. */
+        }
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    <script src="script.js"></script>
+</body>
+</html>
