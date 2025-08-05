@@ -12,6 +12,9 @@ let score = 0;
 let platforms = [];
 let keys = { left: false, right: false };
 
+// 🎨 Lista kolorów platform co 500 pkt
+const platformColors = ["#8B4513", "#228B22", "#1E90FF", "#DAA520", "#800080", "#FF4500"];
+
 let frog = {
     x: canvas.width / 2,
     y: canvas.height - 100,
@@ -23,15 +26,21 @@ let frog = {
     onPlatform: false
 };
 
-// 📉 Dynamiczna szerokość platform w zależności od wyniku
+// 📉 Platform width zmniejsza się co 500 punktów
 function getCurrentPlatformWidth() {
     const minWidth = 40;
     const maxWidth = 80;
-    const difficultyStep = 500; // co ile punktów zmniejszamy
-
+    const difficultyStep = 500;
     let shrinkFactor = Math.floor(score / difficultyStep);
     let width = maxWidth - shrinkFactor * 5;
     return Math.max(width, minWidth);
+}
+
+// 🎨 Zmiana koloru platform co 500 pkt
+function getPlatformColor() {
+    const difficultyStep = 500;
+    let index = Math.floor(score / difficultyStep) % platformColors.length;
+    return platformColors[index];
 }
 
 function drawBackground() {
@@ -47,37 +56,52 @@ function drawFrog() {
 }
 
 function createPlatform(x, y, isGround = false) {
-    return { x, y, width: getCurrentPlatformWidth(), height: platformHeight, isGround };
+    return {
+        x,
+        y,
+        width: getCurrentPlatformWidth(),
+        height: platformHeight,
+        color: getPlatformColor(),
+        isGround
+    };
 }
 
 function generateInitialPlatforms() {
     platforms = [];
 
-    // Platforma startowa - zawsze pod żabą
     const centerX = canvas.width / 2 - getCurrentPlatformWidth() / 2;
     const centerY = canvas.height / 2 + 50;
     platforms.push(createPlatform(centerX, centerY, false));
 
-    // Grunt (na dole ekranu)
     platforms.push(createPlatform(0, canvas.height - 20, true));
 
-    // Pozostałe platformy
     for (let i = 1; i <= 10; i++) {
-        const randomX = Math.random() * (canvas.width - getCurrentPlatformWidth());
-        const randomY = canvas.height - i * 100;
+        const randomX = getRandomPlatformX();
+        const randomY = canvas.height - i * getPlatformSpacingY();
         platforms.push(createPlatform(randomX, randomY));
     }
 }
 
+// 🖥️ Odstępy między platformami pionowo (mniejsze na komputerze)
+function getPlatformSpacingY() {
+    return window.innerWidth > 768 ? 70 : 100;
+}
+
+// 🖥️ Ograniczenie losowania X – na komputerze węższy obszar
+function getRandomPlatformX() {
+    const width = getCurrentPlatformWidth();
+    const maxX = window.innerWidth > 768 ? canvas.width * 0.7 : canvas.width - width;
+    return Math.random() * (maxX - width);
+}
+
 function drawPlatforms() {
-    ctx.fillStyle = "#8B4513";
     platforms.forEach(p => {
+        ctx.fillStyle = p.color;
         ctx.fillRect(p.x, p.y, p.width, p.height);
     });
 }
 
 function updateFrog() {
-    // Klawiatura tylko na desktopie
     if (!('ontouchstart' in window)) {
         if (keys.left) {
             frog.vx = -5;
@@ -125,14 +149,12 @@ function updateFrog() {
         generateInitialPlatforms();
     }
 
-    // Usuń platformy poza ekranem
     platforms = platforms.filter(p => p.y < canvas.height + 200);
 
-    // Dodawaj platformy, jeśli najwyższa jest zbyt nisko
     let highestPlatformY = platforms.reduce((minY, p) => Math.min(minY, p.y), canvas.height);
     while (highestPlatformY > 0) {
-        const newPlatformX = Math.random() * (canvas.width - getCurrentPlatformWidth());
-        const newPlatformY = highestPlatformY - 100;
+        const newPlatformX = getRandomPlatformX();
+        const newPlatformY = highestPlatformY - getPlatformSpacingY();
         platforms.push(createPlatform(newPlatformX, newPlatformY));
         highestPlatformY = newPlatformY;
     }
@@ -195,7 +217,7 @@ window.addEventListener("keyup", (e) => {
     }
 });
 
-// 🤳 Akcelerometr (pochylanie telefonu)
+// 🤳 Akcelerometr
 if (window.DeviceOrientationEvent) {
     window.addEventListener("deviceorientation", (e) => {
         const tilt = e.gamma;
